@@ -328,7 +328,7 @@ KaleidoscopeObjectCompiler class >> supportedTargets [
 { #category : 'compiling' }
 KaleidoscopeObjectCompiler >> compileIRWithLlc: anIRString triple: aTripleString optLevel: anOptInt [
 
-	| llcPath optPath libC tmpDir llFile llcInputFile optFile optErrFile objFile errFile optCmd optRc cmd rc errMsg |
+	| llcPath optPath libC pidTag tmpDir llFile llcInputFile optFile optErrFile objFile errFile optCmd optRc cmd rc errMsg |
 	(self class isValidTripleString: aTripleString) ifFalse: [
 		KaleidoscopeCodegenError
 			signal: 'Invalid target triple for llc: ' , aTripleString printString
@@ -350,7 +350,10 @@ KaleidoscopeObjectCompiler >> compileIRWithLlc: anIRString triple: aTripleString
 	optPath := anOptInt > 0
 		           ifTrue: [ self class findOptExecutableForLlc: llcPath ]
 		           ifFalse: [ nil ].
-	tmpDir := FileLocator temp / ('kal_llc_' , UUID new asString36).
+	pidTag := [ libC uniqueInstance getpid asString , '_' ]
+		          on: Error
+		          do: [ '' ].
+	tmpDir := FileLocator temp / ('kal_llc_' , pidTag , UUID new asString36).
 	tmpDir ensureCreateDirectory.
 	^ [
 		  llFile := tmpDir / 'module.ll'.

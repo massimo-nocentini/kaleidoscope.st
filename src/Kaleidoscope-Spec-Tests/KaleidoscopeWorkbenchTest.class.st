@@ -485,6 +485,171 @@ KaleidoscopeWorkbenchTest >> testOpenedWorkbenchTwoRowToolbarHasFullControlHeigh
 		ensure: [ [ win close ] on: Error do: [ :ignore | ] ]
 ]
 
+{ #category : 'tests' }
+KaleidoscopeWorkbenchTest >> testBrowserScriptAndExampleLaunchersMatchSingleCalypsoScriptAndCloseCleanly [
+
+	| openMethod examplePragmas expectedSelectors expectedExtent nonSlotUnitCount beforeUnits openedPresenters wbPlain wbMandel wbAscii wbSeahorse wbJulia wbCh89 |
+	openMethod := KaleidoscopeWorkbenchPresenter class >> #open.
+	self assert: (openMethod hasPragmaNamed: #script).
+	self deny: (openMethod hasPragmaNamed: #example).
+	self deny: (openMethod hasPragmaNamed: #sampleInstance).
+
+	expectedSelectors := #(
+		#exampleOpenAsciiMandelbrot
+		#exampleOpenChapter8And9ObjectAndDwarf
+		#exampleOpenJuliaSetFractal
+		#exampleOpenNativeMandelbrot
+		#exampleOpenSeahorseValleyZoom ).
+	examplePragmas := Pragma allNamed: #example in: KaleidoscopeWorkbenchPresenter class.
+	self assert: examplePragmas size equals: 5.
+	self
+		assert: (examplePragmas collect: [ :p | p method selector ]) sorted asArray
+		equals: expectedSelectors.
+
+	(Smalltalk globals includesKey: #ClyClassScript) ifTrue: [
+		| scriptClasses matchingScriptsFor coreExampleSelectors |
+		scriptClasses := (Smalltalk globals at: #ClyClassScript) allSubclasses
+			                 select: [ :c | c isAbstract not ].
+		matchingScriptsFor := [ :aMethod |
+			                      scriptClasses select: [ :c |
+				                      (c canBeProvidedByMethod: aMethod) and: [
+					                      c isImplementedByMethod: aMethod ] ] ].
+		coreExampleSelectors := ((Pragma allNamed: #example in: KaleidoscopeExamples class)
+			                         collect: [ :p | p method selector ]) asSet.
+		self assert: coreExampleSelectors size equals: 10.
+		KaleidoscopeExamples class methodDict valuesDo: [ :m |
+			| matches |
+			matches := matchingScriptsFor value: m.
+			(coreExampleSelectors includes: m selector)
+				ifTrue: [
+					self
+						assert: matches size = 1
+						description: m printString , ' matched ' , matches printString ]
+				ifFalse: [
+					self
+						assert: matches isEmpty
+						description: 'Unexpected Calypso script on ' , m printString , ': ' , matches printString ] ].
+		KaleidoscopeWorkbenchPresenter class methodDict valuesDo: [ :m |
+			| matches |
+			matches := matchingScriptsFor value: m.
+			(m selector == #open or: [ expectedSelectors includes: m selector ])
+				ifTrue: [
+					self
+						assert: matches size = 1
+						description: m printString , ' matched ' , matches printString ]
+				ifFalse: [
+					self
+						assert: matches isEmpty
+						description: 'Unexpected Calypso script on ' , m printString , ': ' , matches printString ] ] ].
+
+	expectedExtent := KaleidoscopeSession isOrcExecutionAvailable
+		                  ifTrue: [ 320 @ 240 ]
+		                  ifFalse: [ 24 @ 18 ].
+	nonSlotUnitCount := [
+		                    | stats |
+		                    stats := LLVMOrcEngine default registryStats.
+		                    (stats at: #activeUnits) - (stats at: #liveCount) ].
+	beforeUnits := 0.
+	KaleidoscopeSession isOrcExecutionAvailable ifTrue: [
+		LLVMOrcEngine default isEnabled ifFalse: [ LLVMOrcEngine default enable ].
+		LLVMOrcEngine default reclaim.
+		beforeUnits := nonSlotUnitCount value ].
+
+	openedPresenters := OrderedCollection new.
+	[
+		wbPlain := KaleidoscopeWorkbenchPresenter open.
+		openedPresenters add: wbPlain.
+		self assert: wbPlain window notNil.
+		self assert: wbPlain ownsSession.
+
+		wbMandel := KaleidoscopeWorkbenchPresenter exampleOpenNativeMandelbrot.
+		openedPresenters add: wbMandel.
+		self assert: wbMandel notebook selectedPageIndex equals: 2.
+		self assert: wbMandel selectedPalette equals: #classicTwilight.
+		self assert: wbMandel fractalImagePresenter image notNil.
+		self assert: wbMandel fractalImagePresenter image extent equals: expectedExtent.
+
+		wbAscii := KaleidoscopeWorkbenchPresenter exampleOpenAsciiMandelbrot.
+		openedPresenters add: wbAscii.
+		self assert: wbAscii notebook selectedPageIndex equals: 1.
+		self assert: (wbAscii irPresenter text asString includesSubstring: '@kal.fn.mandel').
+		self assert: (wbAscii consoleText text asString includesSubstring: '*').
+
+		wbSeahorse := KaleidoscopeWorkbenchPresenter exampleOpenSeahorseValleyZoom.
+		openedPresenters add: wbSeahorse.
+		self assert: wbSeahorse notebook selectedPageIndex equals: 2.
+		self assert: wbSeahorse selectedPalette equals: #inferno.
+		self assert: wbSeahorse fractalImagePresenter image notNil.
+		self assert: wbSeahorse fractalImagePresenter image extent equals: expectedExtent.
+
+		wbJulia := KaleidoscopeWorkbenchPresenter exampleOpenJuliaSetFractal.
+		openedPresenters add: wbJulia.
+		self assert: wbJulia notebook selectedPageIndex equals: 2.
+		self assert: wbJulia selectedPalette equals: #ocean.
+		self assert: wbJulia fractalImagePresenter image notNil.
+		self assert: wbJulia fractalImagePresenter image extent equals: expectedExtent.
+
+		wbCh89 := KaleidoscopeWorkbenchPresenter exampleOpenChapter8And9ObjectAndDwarf.
+		openedPresenters add: wbCh89.
+		self assert: wbCh89 notebook selectedPageIndex equals: 5.
+		self assert: wbCh89 session debugInfo.
+		self assert: (wbCh89 irPresenter text asString includesSubstring: '!llvm.dbg.cu').
+		self assert: (wbCh89 objectSummaryPresenter text asString includesSubstring: 'DWARF Debug Info: present').
+		self assert: (wbCh89 objectSummaryPresenter text asString includesSubstring: 'define double @average(').
+
+		openedPresenters do: [ :wb |
+			| console |
+			self assert: wb window notNil.
+			self
+				assert: wb window isOpen
+				description: 'Expected Workbench window to remain open after launcher returned'.
+			self assert: wb ownsSession.
+			wb == wbPlain ifFalse: [
+				self
+					assert: wb session definitions notEmpty
+					description: 'Expected launched Workbench session definitions to remain populated' ].
+			console := wb consoleText text asString.
+			#( 'ERROR' 'FRACTAL ERROR' 'OBJECT ERROR' 'EXPORT ERROR' ) do: [ :errPrefix |
+				self
+					deny: (console beginsWith: errPrefix)
+					description: 'Unexpected error console output: ' , console ] ] ]
+		ensure: [
+			openedPresenters do: [ :wb |
+				[ wb window ifNotNil: [ :w | w close ] ]
+					on: Error
+					do: [ :ignore | ] ] ].
+
+	openedPresenters do: [ :wb |
+		self deny: wb window isOpen.
+		self assert: wb session definitions isEmpty ].
+
+	"Curtailment check: an error raised mid-configuration closes the partially opened window and disposes its session"
+	[
+		| leakedWb caught |
+		leakedWb := nil.
+		caught := nil.
+		[
+			KaleidoscopeWorkbenchPresenter openConfiguredWith: [ :w |
+				leakedWb := w.
+				w open.
+				w session evaluate: 'def boom_fn(x) x + 1;'.
+				self assert: w window isOpen.
+				Error signal: 'simulated configuration failure' ] ]
+			on: Error
+			do: [ :ex | caught := ex ].
+		self assert: caught notNil.
+		self assert: leakedWb notNil.
+		self deny: leakedWb window isOpen.
+		self assert: leakedWb session definitions isEmpty ] value.
+
+	KaleidoscopeSession isOrcExecutionAvailable ifTrue: [
+		LLVMOrcEngine default reclaim.
+		self assert: nonSlotUnitCount value equals: beforeUnits.
+		self assert: (LLVMOrcEngine default registryStats at: #retiredPendingUnits) equals: 0.
+		self assert: (LLVMOrcEngine default activeUnits noneSatisfy: [ :u |
+				 (u name ifNil: [ '' ]) beginsWith: 'kaleidoscope' ]) ]
+]
+
 
 
 

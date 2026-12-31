@@ -1,5 +1,18 @@
 "
-I provide the 9 curated Chapter 1–9 Kaleidoscope tutorial examples and fractal rendering presets used by `KaleidoscopeWorkbenchPresenter` and headless tutorials.
+I provide the 9 curated Chapter 1–9 Kaleidoscope tutorial examples and fractal rendering presets used by `KaleidoscopeWorkbenchPresenter` and headless tutorials, together with 10 headless-safe one-click `<example>` / `<sampleInstance>` methods:
+
+- `KaleidoscopeExamples exampleChapter2And3Polynomials`
+- `KaleidoscopeExamples exampleChapter4ExternMath`
+- `KaleidoscopeExamples exampleChapter5RecursiveFibonacci`
+- `KaleidoscopeExamples exampleChapter6AsciiMandelbrot`
+- `KaleidoscopeExamples exampleChapter6NativeMandelbrot`
+- `KaleidoscopeExamples exampleChapter6SeahorseValleyZoom`
+- `KaleidoscopeExamples exampleChapter7MutableIterativeFibonacci`
+- `KaleidoscopeExamples exampleChapter7JuliaSetFractal`
+- `KaleidoscopeExamples exampleChapter8And9DwarfEvaluation`
+- `KaleidoscopeExamples exampleChapter8And9RelocatableObjectWithDwarf`
+
+Clicking the green play icon in Pharo's System Browser runs the example in a self-disposing `KaleidoscopeSession` and opens an Inspector on the result (the first 9 methods return a `KaleidoscopeEvalResult` with custom Spec2 `LLVM IR`, `Fractal Canvas`, `Kaleidoscope AST`, and `Eval Summary & Output` tabs, while `exampleChapter8And9RelocatableObjectWithDwarf` returns an `OrderedDictionary` `.o` & DWARF report); programmatic calls in headless Pharo 12–15 return the result object directly with zero UI popups.
 "
 Class {
 	#name : 'KaleidoscopeExamples',
@@ -7,6 +20,188 @@ Class {
 	#category : 'Kaleidoscope-Core',
 	#package : 'Kaleidoscope-Core'
 }
+
+{ #category : 'private' }
+KaleidoscopeExamples class >> defaultFractalExtent [
+
+	^ KaleidoscopeSession isOrcExecutionAvailable
+		  ifTrue: [ 160 @ 120 ]
+		  ifFalse: [ 24 @ 18 ]
+]
+
+{ #category : 'examples' }
+KaleidoscopeExamples class >> exampleChapter2And3Polynomials [
+
+	<example>
+	<sampleInstance>
+	^ self runPresetWithId: #ch2_polynomials
+]
+
+{ #category : 'examples' }
+KaleidoscopeExamples class >> exampleChapter4ExternMath [
+
+	<example>
+	<sampleInstance>
+	^ self runPresetWithId: #ch4_extern_bessel
+]
+
+{ #category : 'examples' }
+KaleidoscopeExamples class >> exampleChapter5RecursiveFibonacci [
+
+	<example>
+	<sampleInstance>
+	^ self runPresetWithId: #ch5_recursive_fib
+]
+
+{ #category : 'examples' }
+KaleidoscopeExamples class >> exampleChapter6AsciiMandelbrot [
+
+	<example>
+	<sampleInstance>
+	^ self runPresetWithId: #ch6_ascii_mandelbrot
+]
+
+{ #category : 'examples' }
+KaleidoscopeExamples class >> exampleChapter6NativeMandelbrot [
+
+	<example>
+	<sampleInstance>
+	^ self
+		  runFractalPresetWithId: #ch6_native_mandelbrot
+		  extent: self defaultFractalExtent
+]
+
+{ #category : 'examples' }
+KaleidoscopeExamples class >> exampleChapter6SeahorseValleyZoom [
+
+	<example>
+	<sampleInstance>
+	^ self
+		  runFractalPresetWithId: #ch6_seahorse_zoom
+		  extent: self defaultFractalExtent
+]
+
+{ #category : 'examples' }
+KaleidoscopeExamples class >> exampleChapter7JuliaSetFractal [
+
+	<example>
+	<sampleInstance>
+	^ self
+		  runFractalPresetWithId: #ch7_julia_fractal
+		  extent: self defaultFractalExtent
+]
+
+{ #category : 'examples' }
+KaleidoscopeExamples class >> exampleChapter7MutableIterativeFibonacci [
+
+	<example>
+	<sampleInstance>
+	^ self runPresetWithId: #ch7_mutable_fib
+]
+
+{ #category : 'examples' }
+KaleidoscopeExamples class >> exampleChapter8And9DwarfEvaluation [
+
+	<example>
+	<sampleInstance>
+	| preset session |
+	preset := self presetWithId: #ch8_9_object_and_dwarf.
+	session := KaleidoscopeSession new
+		           optimizationLevel: 0;
+		           debugInfo: true;
+		           sourceFilename: 'ch8_9_example.ks';
+		           yourself.
+	^ [ session evaluate: (preset at: #source) ]
+		  ensure: [ session dispose ]
+]
+
+{ #category : 'examples' }
+KaleidoscopeExamples class >> exampleChapter8And9RelocatableObjectWithDwarf [
+
+	<example>
+	<sampleInstance>
+	| preset compiler mod exportIR objError objBytes fmt hasDwarf sections exportedSyms |
+	preset := self presetWithId: #ch8_9_object_and_dwarf.
+	compiler := KaleidoscopeObjectCompiler new
+		            source: (preset at: #source);
+		            target: #host;
+		            optimizationLevel: 2;
+		            debugInfo: true;
+		            sourceFilename: 'ch8_9_example.ks';
+		            yourself.
+	mod := compiler compileToModule.
+	exportIR := mod printIR.
+	objError := nil.
+	objBytes := [ compiler compileModuleToObjectBytes: mod ]
+		            on: KaleidoscopeTargetUnavailableError
+		            do: [ :ex |
+			            objError := ex messageText.
+			            nil ].
+	fmt := objBytes
+		       ifNotNil: [ KaleidoscopeObjectCompiler detectObjectFormat: objBytes ]
+		       ifNil: [
+			       'Offline Target IR ('
+			       , (objError ifNil: [ 'no binary backend' ]) , ')' ].
+	hasDwarf := objBytes
+		            ifNotNil: [
+			            KaleidoscopeObjectCompiler objectHasDwarfDebugSections: objBytes ]
+		            ifNil: [ compiler effectiveDebugInfo ].
+	sections := objBytes
+		            ifNotNil: [ KaleidoscopeObjectCompiler objectSectionNames: objBytes ]
+		            ifNil: [ #(  ) ].
+	exportedSyms := (mod functions collect: [ :f | f name ]) asArray.
+	^ OrderedDictionary new
+		  at: #targetTriple put: (mod targetTriple ifNil: [ '' ]);
+		  at: #dataLayout put: (mod targetDataLayout ifNil: [ '' ]);
+		  at: #irString put: exportIR;
+		  at: #objectFormat put: fmt;
+		  at: #objectBytes put: objBytes;
+		  at: #objectSize put: (objBytes ifNotNil: [ objBytes size ] ifNil: [ 0 ]);
+		  at: #hasDwarfDebugSections put: hasDwarf;
+		  at: #sections put: sections;
+		  at: #exportedSymbols put: exportedSyms;
+		  yourself
+]
+
+{ #category : 'private' }
+KaleidoscopeExamples class >> runFractalPresetWithId: anIdSymbol extent: aPoint [
+
+	| preset session evalRes renderer fractalRes |
+	preset := self presetWithId: anIdSymbol.
+	session := KaleidoscopeSession new
+		           optimizationLevel: 3;
+		           yourself.
+	^ [
+		  evalRes := session evaluate: (preset at: #source).
+		  renderer := KaleidoscopeMandelbrotRenderer new
+			              session: session;
+			              kernelFunctionName: (preset at: #kernel);
+			              xMin: (preset at: #xMin);
+			              xMax: (preset at: #xMax);
+			              yMin: (preset at: #yMin);
+			              yMax: (preset at: #yMax);
+			              maxIterations: (preset at: #maxIterations);
+			              palette: (preset at: #defaultPalette);
+			              width: aPoint x;
+			              height: aPoint y;
+			              yourself.
+		  fractalRes := renderer renderEvalResult.
+		  fractalRes astNodes: evalRes astNodes.
+		  fractalRes ]
+		  ensure: [ session dispose ]
+]
+
+{ #category : 'private' }
+KaleidoscopeExamples class >> runPresetWithId: anIdSymbol [
+
+	| preset session |
+	preset := self presetWithId: anIdSymbol.
+	session := KaleidoscopeSession new
+		           optimizationLevel: 2;
+		           yourself.
+	^ [ session evaluate: (preset at: #source) ]
+		  ensure: [ session dispose ]
+]
 
 { #category : 'presets' }
 KaleidoscopeExamples class >> allPresets [

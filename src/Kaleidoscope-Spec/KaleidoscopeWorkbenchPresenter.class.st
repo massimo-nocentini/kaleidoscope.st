@@ -1,7 +1,12 @@
 "
 I am the interactive Spec2 Workbench for `kaleidoscope.st` (Chapters 1–9 + Live LLVM 23 ORC JIT + Row-Tiled Mandelbrot/Julia Fractal Canvas + Relocatable `.o` & DWARF Debug Inspector).
 
-Open via `KaleidoscopeWorkbenchPresenter open` or **World Menu > Tools > Kaleidoscope LLVM Workbench**.
+Open via `KaleidoscopeWorkbenchPresenter open` (`<script>`), **World Menu > Tools > Kaleidoscope LLVM Workbench**, or any of the 5 one-click `<example>` showcase launchers on the class side:
+- `KaleidoscopeWorkbenchPresenter exampleOpenNativeMandelbrot`
+- `KaleidoscopeWorkbenchPresenter exampleOpenAsciiMandelbrot`
+- `KaleidoscopeWorkbenchPresenter exampleOpenSeahorseValleyZoom`
+- `KaleidoscopeWorkbenchPresenter exampleOpenJuliaSetFractal`
+- `KaleidoscopeWorkbenchPresenter exampleOpenChapter8And9ObjectAndDwarf`
 "
 Class {
 	#name : 'KaleidoscopeWorkbenchPresenter',
@@ -86,12 +91,110 @@ KaleidoscopeWorkbenchPresenter class >> newSessionSymbolsTableOn: aBuilder rows:
 		  yourself
 ]
 
+{ #category : 'private' }
+KaleidoscopeWorkbenchPresenter class >> defaultExampleFractalExtent [
+
+	^ KaleidoscopeSession isOrcExecutionAvailable
+		  ifTrue: [ 320 @ 240 ]
+		  ifFalse: [ 24 @ 18 ]
+]
+
+{ #category : 'examples' }
+KaleidoscopeWorkbenchPresenter class >> exampleOpenAsciiMandelbrot [
+
+	<example>
+	^ self openConfiguredWith: [ :wb |
+		  wb open.
+		  wb
+			  selectOptimizationLevel: 2;
+			  selectPresetById: #ch6_ascii_mandelbrot;
+			  evaluateCurrentSource.
+		  wb notebook selectPageIndex: 1 ]
+]
+
+{ #category : 'examples' }
+KaleidoscopeWorkbenchPresenter class >> exampleOpenChapter8And9ObjectAndDwarf [
+
+	<example>
+	^ self openConfiguredWith: [ :wb |
+		  wb open.
+		  wb debugCheckBox state: true.
+		  wb session debugInfo: true.
+		  wb
+			  selectOptimizationLevel: 2;
+			  selectObjectTarget: #host;
+			  selectPresetById: #ch8_9_object_and_dwarf;
+			  evaluateCurrentSource;
+			  compileCurrentObject ]
+]
+
+{ #category : 'examples' }
+KaleidoscopeWorkbenchPresenter class >> exampleOpenJuliaSetFractal [
+
+	<example>
+	^ self
+		  openFractalPresetWithId: #ch7_julia_fractal
+		  palette: #ocean
+]
+
+{ #category : 'examples' }
+KaleidoscopeWorkbenchPresenter class >> exampleOpenNativeMandelbrot [
+
+	<example>
+	^ self
+		  openFractalPresetWithId: #ch6_native_mandelbrot
+		  palette: #classicTwilight
+]
+
+{ #category : 'examples' }
+KaleidoscopeWorkbenchPresenter class >> exampleOpenSeahorseValleyZoom [
+
+	<example>
+	^ self
+		  openFractalPresetWithId: #ch6_seahorse_zoom
+		  palette: #inferno
+]
+
 { #category : 'instance creation' }
 KaleidoscopeWorkbenchPresenter class >> open [
 
+	<script>
 	^ self new
 		  open;
 		  yourself
+]
+
+{ #category : 'private' }
+KaleidoscopeWorkbenchPresenter class >> openConfiguredWith: aConfigurationBlock [
+
+	| wb |
+	wb := self new.
+	[ aConfigurationBlock value: wb ]
+		ifCurtailed: [
+			[ wb window ifNotNil: [ :w | w close ] ]
+				on: Error
+				do: [ :ignore | ].
+			[ wb ownsSession ifTrue: [ wb session dispose ] ]
+				on: Error
+				do: [ :ignore | ] ].
+	^ wb
+]
+
+{ #category : 'private' }
+KaleidoscopeWorkbenchPresenter class >> openFractalPresetWithId: aPresetIdSymbol palette: aPaletteSymbol [
+
+	| ext |
+	ext := self defaultExampleFractalExtent.
+	^ self openConfiguredWith: [ :wb |
+		  wb
+			  fractalWidth: ext x;
+			  fractalHeight: ext y.
+		  wb open.
+		  wb
+			  selectOptimizationLevel: 3;
+			  selectPresetById: aPresetIdSymbol;
+			  selectPalette: aPaletteSymbol;
+			  renderCurrentFractal ]
 ]
 
 { #category : 'accessing' }

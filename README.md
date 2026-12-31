@@ -138,10 +138,36 @@ compiler writeObjectFile: '/tmp/average.o'.
 "Link from C: cc main.c /tmp/average.o -o main && ./main"
 ```
 
-### 5. Launch the Spec2 Workbench
+### 5. Launch the Spec2 Workbench & One-Click Browser `<example>` / `<script>` Methods
+
+Every Chapter 1–9 tutorial preset and Workbench showcase is directly runnable with one click via Pharo's System Browser green play (`#smallDoIt`) icon — or programmatically from a Playground or headless script:
 
 ```smalltalk
+"Open the interactive Workbench (<script> on KaleidoscopeWorkbenchPresenter class):"
 KaleidoscopeWorkbenchPresenter open.
+
+"Or click any of the 5 one-click <example> Workbench showcase launchers:"
+KaleidoscopeWorkbenchPresenter exampleOpenNativeMandelbrot.
+KaleidoscopeWorkbenchPresenter exampleOpenAsciiMandelbrot.
+KaleidoscopeWorkbenchPresenter exampleOpenSeahorseValleyZoom.
+KaleidoscopeWorkbenchPresenter exampleOpenJuliaSetFractal.
+KaleidoscopeWorkbenchPresenter exampleOpenChapter8And9ObjectAndDwarf.
+
+"Or run any of the 10 headless-safe <example> / <sampleInstance> methods on KaleidoscopeExamples
+ (clicking the browser play icon opens an Inspector: the 9 evaluation/fractal examples display the
+ custom Spec2 LLVM IR / Fractal Canvas / AST / Eval Summary tabs on KaleidoscopeEvalResult, while
+ exampleChapter8And9RelocatableObjectWithDwarf inspects the OrderedDictionary .o & DWARF report;
+ calling from code returns the result object directly with zero UI popup):"
+KaleidoscopeExamples exampleChapter2And3Polynomials.
+KaleidoscopeExamples exampleChapter4ExternMath.
+KaleidoscopeExamples exampleChapter5RecursiveFibonacci.
+KaleidoscopeExamples exampleChapter6AsciiMandelbrot.
+KaleidoscopeExamples exampleChapter6NativeMandelbrot.
+KaleidoscopeExamples exampleChapter6SeahorseValleyZoom.
+KaleidoscopeExamples exampleChapter7MutableIterativeFibonacci.
+KaleidoscopeExamples exampleChapter7JuliaSetFractal.
+KaleidoscopeExamples exampleChapter8And9DwarfEvaluation.
+KaleidoscopeExamples exampleChapter8And9RelocatableObjectWithDwarf.
 ```
 
 ---

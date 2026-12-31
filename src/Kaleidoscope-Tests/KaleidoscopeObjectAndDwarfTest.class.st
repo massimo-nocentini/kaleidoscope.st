@@ -529,8 +529,13 @@ KaleidoscopeObjectAndDwarfTest >> testChapter8HardensCorruptObjectInspectionLlcS
 
 	llcBin := KaleidoscopeObjectCompiler findLlcExecutable.
 	llcBin ifNotNil: [
+		| pidPrefix |
+		pidPrefix := 'kal_llc_' , ([
+			              (Smalltalk globals at: #LibC) uniqueInstance getpid asString , '_' ]
+				              on: Error
+				              do: [ '' ]).
 		beforeTmpDirs := (FileLocator temp children
-			                  select: [ :ref | ref basename beginsWith: 'kal_llc_' ]
+			                  select: [ :ref | ref basename beginsWith: pidPrefix ]
 			                  thenCollect: #basename) asSet.
 		self
 			should: [
@@ -541,7 +546,7 @@ KaleidoscopeObjectAndDwarfTest >> testChapter8HardensCorruptObjectInspectionLlcS
 			raise: KaleidoscopeCodegenError.
 		self
 			assert: ((FileLocator temp children
-					  select: [ :ref | ref basename beginsWith: 'kal_llc_' ]
+					  select: [ :ref | ref basename beginsWith: pidPrefix ]
 					  thenCollect: #basename) asSet difference: beforeTmpDirs) isEmpty ].
 
 	"3. Session customExternalSymbols propagate into KaleidoscopeObjectCompiler so custom 2-arg overrides keep (double, double) ABI"
