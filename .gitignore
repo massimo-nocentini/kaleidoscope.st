@@ -1,0 +1,8 @@
+*.image
+*.changes
+*.sources
+*.fuel
+PharoDebug.log
+pharo-local/
+build/
+.DS_Store
